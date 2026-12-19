@@ -1,0 +1,29 @@
+{
+  "title": "Intelite",
+  "config": {
+    "step": {
+      "bluetooth_confirm": {
+        "title": "Discovered Intelite",
+        "description": "Add the Intelite controller at {address}?"
+      },
+      "user": {
+        "title": "Set up Intelite",
+        "description": "Select the Bluetooth controller.",
+        "data": {
+          "address": "Controller"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Bluetooth connection failed.",
+      "wrong_model": "This controller model is not supported."
+    },
+    "abort": {
+      "already_configured": "Intelite is already configured.",
+      "already_in_progress": "Configuration is already in progress.",
+      "cannot_connect": "Bluetooth connection failed.",
+      "wrong_model": "Unsupported controller model.",
+      "no_devices_found": "No Intelite controller found."
+    }
+  }
+}
