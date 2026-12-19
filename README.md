@@ -1,5 +1,11 @@
 # Intelite pour Home Assistant
 
+<!-- ha-marketplace:exclude-start -->
+[![Ouvrir Intelite dans Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Jeremesk&repository=intelite-home-assistant&category=integration)
+
+Le bouton ouvre le dépôt dans Marketplace ou HACS. Le dépôt doit être public sur GitHub pour que ces outils puissent le télécharger.
+<!-- ha-marketplace:exclude-end -->
+
 Intégration personnalisée Bluetooth pour la guirlande Intelite **DK-ZD-04(High)**. Elle permet de sélectionner huit effets depuis Home Assistant et de relire le mode indiqué par le contrôleur.
 
 ## Fonctionnement
