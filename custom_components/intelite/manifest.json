@@ -7,7 +7,9 @@
     "bluetooth"
   ],
   "requirements": [],
-  "codeowners": [],
+  "codeowners": [
+    "@Jeremesk"
+  ],
   "iot_class": "local_poll",
   "config_flow": true,
   "single_config_entry": true,
@@ -15,5 +17,6 @@
     {
       "service_uuid": "00001000-0000-1000-8000-00805f9b34fb"
     }
-  ]
+  ],
+  "issue_tracker": "https://github.com/Jeremesk/intelite-home-assistant/issues"
 }
