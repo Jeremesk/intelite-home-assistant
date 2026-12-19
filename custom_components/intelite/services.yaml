@@ -22,3 +22,9 @@ set_waves:
 get_mode:
   name: Lire le mode
   description: Lit le mode Bluetooth actuel. Renvoie une valeur nulle si elle est inconnue.
+diagnose:
+  name: Diagnostic Bluetooth
+  description: Recherche les guirlandes à proximité sans modifier leur effet.
+read_control:
+  name: Lire les données Bluetooth
+  description: Retourne les données de contrôle et les caractéristiques du contrôleur.
