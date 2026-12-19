@@ -17,6 +17,11 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
         async_add_entities([InteliteMode()])
 
 
+async def async_setup_entry(hass, entry, async_add_entities):
+    """Set up the selector for a discovered controller."""
+    async_add_entities([InteliteMode()])
+
+
 class InteliteMode(SelectEntity):
     """Show acknowledged commands, then confirm them by reading Bluetooth."""
 
