@@ -1,0 +1,24 @@
+set_mode:
+  name: Sélectionner un mode
+  description: Envoie un effet à la guirlande Intelite.
+  fields:
+    mode:
+      name: Mode
+      required: true
+      selector:
+        select:
+          options:
+            - Combinaison
+            - Vagues
+            - Séquentiel
+            - SloGo
+            - Clignotement séquentiel
+            - Fondu
+            - Clignotement continu
+            - Fixe couleurs auto
+set_waves:
+  name: Effet Vagues
+  description: Envoie directement le mode Vagues, notamment pour les automatisations existantes.
+get_mode:
+  name: Lire le mode
+  description: Lit le mode Bluetooth actuel. Renvoie une valeur nulle si elle est inconnue.

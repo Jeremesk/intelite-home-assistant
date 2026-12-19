@@ -1,0 +1,18 @@
+# Replace switch.your_wemo with your own entity ID.
+alias: Intelite - Vagues au rallumage
+description: Réapplique Vagues après la mise sous tension de la guirlande.
+triggers:
+  - trigger: state
+    entity_id: switch.your_wemo
+    from: "off"
+    to: "on"
+  - trigger: event
+    event_type: intelite_available
+conditions: []
+actions:
+  - delay: "00:00:05"
+  - condition: state
+    entity_id: switch.your_wemo
+    state: "on"
+  - action: intelite.set_waves
+mode: restart

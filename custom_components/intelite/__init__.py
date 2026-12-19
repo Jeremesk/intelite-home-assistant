@@ -1,0 +1,124 @@
+"""Local Bluetooth integration for Intelite DK-ZD-04 controllers."""
+import asyncio
+from contextlib import asynccontextmanager
+import logging
+
+from bleak import BleakClient
+from bleak_retry_connector import establish_connection
+import voluptuous as vol
+
+from homeassistant.components import bluetooth
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv, discovery
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+
+from .protocol import MODES, decode_mode, encode_mode
+
+DOMAIN = "intelite"
+_LOGGER = logging.getLogger(__name__)
+SERVICE_UUID = "00001000-0000-1000-8000-00805f9b34fb"
+MODEL_UUID = "00002a24-0000-1000-8000-00805f9b34fb"
+CONTROL_UUID = "00001001-0000-1000-8000-00805f9b34fb"
+MODEL = "DK-ZD-04(High)"
+
+CONFIG_SCHEMA = vol.Schema({
+    vol.Required(DOMAIN): vol.Schema({
+        vol.Required("address"): vol.All(
+            cv.string, vol.Upper, vol.Match(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
+        ),
+    }),
+}, extra=vol.ALLOW_EXTRA)
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Set up the controller configured in YAML."""
+    address = config[DOMAIN]["address"]
+    lock = asyncio.Lock()
+    seen = False
+
+    @callback
+    def device_seen(info, change) -> None:
+        nonlocal seen
+        if not seen:
+            seen = True
+            hass.bus.async_fire("intelite_available")
+
+    @callback
+    def device_gone(info) -> None:
+        nonlocal seen
+        seen = False
+
+    bluetooth.async_register_callback(
+        hass, device_seen, {"address": address, "connectable": True},
+        bluetooth.BluetoothScanningMode.PASSIVE,
+    )
+    bluetooth.async_track_unavailable(hass, device_gone, address, connectable=True)
+
+    @asynccontextmanager
+    async def connect(*, wait: bool = False):
+        """Serialize GATT access and verify the target before use."""
+        async with lock:
+            info = None
+            for attempt in range(13 if wait else 1):
+                info = next((
+                    item for item in bluetooth.async_discovered_service_info(hass, connectable=True)
+                    if item.address.upper() == address
+                    and SERVICE_UUID in [u.lower() for u in item.service_uuids]
+                ), None)
+                if info is not None:
+                    break
+                if wait and attempt < 12:
+                    await asyncio.sleep(2)
+            device = bluetooth.async_ble_device_from_address(hass, address, connectable=True)
+            if info is None or device is None:
+                raise HomeAssistantError("Guirlande Intelite indisponible par Bluetooth.")
+            try:
+                client = await establish_connection(BleakClient, device, info.name)
+                try:
+                    model_char = client.services.get_characteristic(MODEL_UUID)
+                    if model_char is not None:
+                        model = (await client.read_gatt_char(model_char)).decode(
+                            "utf-8", errors="replace"
+                        ).strip()
+                        if model != MODEL:
+                            raise HomeAssistantError("Modèle Intelite inattendu.")
+                    yield client
+                finally:
+                    await client.disconnect()
+            except HomeAssistantError:
+                raise
+            except Exception as err:
+                raise HomeAssistantError(f"Connexion Intelite impossible : {err}") from err
+
+    async def send_mode(mode: str) -> None:
+        async with connect(wait=True) as client:
+            await client.write_gatt_char(CONTROL_UUID, encode_mode(mode), response=True)
+            async_dispatcher_send(hass, f"{DOMAIN}_mode_updated", mode)
+
+    async def read_current_mode() -> str | None:
+        try:
+            async with connect() as client:
+                value = await client.read_gatt_char(CONTROL_UUID)
+                return decode_mode(bytes(value))
+        except HomeAssistantError as err:
+            _LOGGER.debug("Lecture du mode Intelite impossible : %s", err)
+            return None
+
+    async def set_mode(call: ServiceCall) -> None:
+        await send_mode(call.data["mode"])
+
+    async def set_waves(call: ServiceCall) -> None:
+        await send_mode("Vagues")
+
+    async def get_mode(call: ServiceCall) -> dict:
+        return {"mode": await read_current_mode()}
+
+    hass.data[DOMAIN] = {"read_current_mode": read_current_mode}
+    hass.services.async_register(
+        DOMAIN, "set_mode", set_mode, schema=vol.Schema({vol.Required("mode"): vol.In(MODES)})
+    )
+    hass.services.async_register(DOMAIN, "set_waves", set_waves)
+    hass.services.async_register(DOMAIN, "get_mode", get_mode, supports_response=SupportsResponse.ONLY)
+    hass.async_create_task(discovery.async_load_platform(hass, "select", DOMAIN, {}, config))
+    return True

@@ -1,0 +1,12 @@
+{
+  "domain": "intelite",
+  "name": "Intelite",
+  "version": "1.0.0",
+  "documentation": "https://github.com/Jeremesk/intelite-home-assistant",
+  "dependencies": [
+    "bluetooth"
+  ],
+  "requirements": [],
+  "codeowners": [],
+  "iot_class": "local_poll"
+}
