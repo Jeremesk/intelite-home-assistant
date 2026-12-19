@@ -1,0 +1,29 @@
+{
+  "title": "Intelite",
+  "config": {
+    "step": {
+      "bluetooth_confirm": {
+        "title": "Intelite découvert",
+        "description": "Ajouter la guirlande Intelite détectée à l’adresse {address} ?"
+      },
+      "user": {
+        "title": "Configurer Intelite",
+        "description": "Sélectionnez le contrôleur Bluetooth.",
+        "data": {
+          "address": "Contrôleur"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Connexion Bluetooth impossible.",
+      "wrong_model": "Ce modèle de contrôleur n’est pas pris en charge."
+    },
+    "abort": {
+      "already_configured": "Intelite est déjà configuré.",
+      "already_in_progress": "La configuration est déjà en cours.",
+      "cannot_connect": "Connexion Bluetooth impossible.",
+      "wrong_model": "Modèle de contrôleur non pris en charge.",
+      "no_devices_found": "Aucun contrôleur Intelite détecté."
+    }
+  }
+}
