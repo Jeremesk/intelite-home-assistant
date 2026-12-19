@@ -10,6 +10,15 @@ Intégration personnalisée Bluetooth pour la guirlande Intelite **DK-ZD-04(High
 - Le mode affiché est déduit de la caractéristique Bluetooth. La guirlande ne fournit pas de mesure indépendante de l’effet visuel.
 - Les actions `intelite.set_mode`, `intelite.set_waves` et `intelite.get_mode` sont disponibles. L’événement `intelite_available` signale le retour du contrôleur.
 
+## Trouver l’adresse Bluetooth
+
+1. Alimenter la guirlande et fermer l’application Intelite sur le téléphone.
+2. Dans Home Assistant, ouvrir **Paramètres → Appareils et services → Bluetooth**, puis **Configurer** sur un adaptateur ou proxy. Ouvrir le **Moniteur d’annonces Bluetooth**. Selon la version, le chemin direct sur votre instance est `/config/bluetooth/advertisement-monitor`.
+3. Repérer le contrôleur, qui peut apparaître sous le nom `Light`. Couper puis remettre son alimentation et comparer les annonces récentes et leur signal pour identifier la bonne entrée. Le service observé sur notre modèle est `00001000-0000-1000-8000-00805f9b34fb`.
+4. Copier son adresse Bluetooth dans `intelite.address` dans la configuration ci-dessous. Utiliser l’adresse du contrôleur, pas celle de la prise connectée.
+
+Un adaptateur ou proxy Bluetooth doit être à portée. Si aucune annonce n’apparaît, vérifier l’intégration Bluetooth et rapprocher le récepteur. Certains appareils utilisent des adresses changeantes, ce qui peut limiter cette intégration à adresse fixe. Voir aussi la [documentation Bluetooth de Home Assistant](https://www.home-assistant.io/connectivity/bluetooth/).
+
 ## Installation manuelle
 
 1. Vérifier que l’intégration Bluetooth de Home Assistant dispose d’un adaptateur ou proxy capable de se connecter à la guirlande.
