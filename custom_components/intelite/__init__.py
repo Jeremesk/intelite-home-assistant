@@ -11,6 +11,7 @@ from homeassistant.components import bluetooth
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv, discovery
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .protocol import MODES, decode_mode, encode_mode
@@ -23,7 +24,7 @@ CONTROL_UUID = "00001001-0000-1000-8000-00805f9b34fb"
 MODEL = "DK-ZD-04(High)"
 
 CONFIG_SCHEMA = vol.Schema({
-    vol.Required(DOMAIN): vol.Schema({
+    vol.Optional(DOMAIN): vol.Schema({
         vol.Required("address"): vol.All(
             cv.string, vol.Upper, vol.Match(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
         ),
@@ -32,8 +33,39 @@ CONFIG_SCHEMA = vol.Schema({
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
-    """Set up the controller configured in YAML."""
-    address = config[DOMAIN]["address"]
+    """Support the existing YAML configuration."""
+    if DOMAIN not in config:
+        return True
+    if hass.config_entries.async_entries(DOMAIN):
+        _LOGGER.warning("Configuration YAML Intelite ignorée au profit de l’entrée configurée")
+        return True
+    _async_setup_controller(hass, config[DOMAIN]["address"])
+    hass.async_create_task(discovery.async_load_platform(hass, "select", DOMAIN, {}, config))
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Set up a discovered controller."""
+    _async_setup_controller(hass, entry.data["address"])
+    await hass.config_entries.async_forward_entry_setups(entry, ["select"])
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Unload the controller and its callbacks."""
+    if not await hass.config_entries.async_unload_platforms(entry, ["select"]):
+        return False
+    data = hass.data.pop(DOMAIN)
+    for unsubscribe in data["unsubscribe"]:
+        unsubscribe()
+    for service in ("set_mode", "set_waves", "get_mode"):
+        hass.services.async_remove(DOMAIN, service)
+    return True
+
+
+@callback
+def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
+    """Register the controller and its services."""
     lock = asyncio.Lock()
     seen = False
 
@@ -49,11 +81,11 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         nonlocal seen
         seen = False
 
-    bluetooth.async_register_callback(
+    unsubscribe_seen = bluetooth.async_register_callback(
         hass, device_seen, {"address": address, "connectable": True},
         bluetooth.BluetoothScanningMode.PASSIVE,
     )
-    bluetooth.async_track_unavailable(hass, device_gone, address, connectable=True)
+    unsubscribe_gone = bluetooth.async_track_unavailable(hass, device_gone, address, connectable=True)
 
     @asynccontextmanager
     async def connect(*, wait: bool = False):
@@ -114,11 +146,10 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     async def get_mode(call: ServiceCall) -> dict:
         return {"mode": await read_current_mode()}
 
-    hass.data[DOMAIN] = {"read_current_mode": read_current_mode}
+    hass.data[DOMAIN] = {"read_current_mode": read_current_mode,
+                         "unsubscribe": [unsubscribe_seen, unsubscribe_gone]}
     hass.services.async_register(
         DOMAIN, "set_mode", set_mode, schema=vol.Schema({vol.Required("mode"): vol.In(MODES)})
     )
     hass.services.async_register(DOMAIN, "set_waves", set_waves)
     hass.services.async_register(DOMAIN, "get_mode", get_mode, supports_response=SupportsResponse.ONLY)
-    hass.async_create_task(discovery.async_load_platform(hass, "select", DOMAIN, {}, config))
-    return True
