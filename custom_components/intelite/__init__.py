@@ -58,7 +58,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     data = hass.data.pop(DOMAIN)
     for unsubscribe in data["unsubscribe"]:
         unsubscribe()
-    for service in ("set_mode", "set_waves", "get_mode"):
+    from .legacy import LEGACY_SERVICES
+    for service in ("set_mode", "set_waves", "get_mode", *LEGACY_SERVICES):
         hass.services.async_remove(DOMAIN, service)
     return True
 
@@ -153,3 +154,6 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
     )
     hass.services.async_register(DOMAIN, "set_waves", set_waves)
     hass.services.async_register(DOMAIN, "get_mode", get_mode, supports_response=SupportsResponse.ONLY)
+
+    from .legacy import register_legacy_services
+    register_legacy_services(hass, address, lock, send_mode)
