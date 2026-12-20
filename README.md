@@ -15,6 +15,7 @@ Intégration personnalisée Bluetooth pour la guirlande Intelite **DK-ZD-04(High
 - Une lecture a aussi lieu au démarrage et toutes les 60 secondes. En cas de lecture impossible ou de trame inconnue, l’état devient inconnu.
 - Le mode affiché est déduit de la caractéristique Bluetooth. La guirlande ne fournit pas de mesure indépendante de l’effet visuel.
 - Les actions `intelite.set_mode`, `intelite.set_waves` et `intelite.get_mode` sont disponibles. L’événement `intelite_available` signale le retour du contrôleur.
+- Le service `intelite.diagnose` fournit aussi l’état de détection, le RSSI, la dernière opération GATT réussie et la dernière erreur rencontrée. Ces informations sont conservées en mémoire jusqu’au redémarrage ou au rechargement de l’intégration.
 
 ## Installation et découverte automatique
 
