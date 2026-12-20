@@ -154,8 +154,10 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
                 await client.write_gatt_char(CONTROL_UUID, encode_mode(mode), response=True)
         except HomeAssistantError as err:
             diagnostics.record_error("write", err)
+            async_dispatcher_send(hass, f"{DOMAIN}_diagnostics_updated")
             raise
         diagnostics.record_success("write")
+        async_dispatcher_send(hass, f"{DOMAIN}_diagnostics_updated")
         async_dispatcher_send(hass, f"{DOMAIN}_mode_updated", mode)
 
     async def read_current_mode() -> str | None:
@@ -164,9 +166,11 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
                 value = await client.read_gatt_char(CONTROL_UUID)
         except HomeAssistantError as err:
             diagnostics.record_error("read", err)
+            async_dispatcher_send(hass, f"{DOMAIN}_diagnostics_updated")
             _LOGGER.debug("Lecture du mode Intelite impossible : %s", err)
             return None
         diagnostics.record_success("read")
+        async_dispatcher_send(hass, f"{DOMAIN}_diagnostics_updated")
         return decode_mode(bytes(value))
 
     async def set_mode(call: ServiceCall) -> None:
