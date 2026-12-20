@@ -2,8 +2,9 @@
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.device_registry import DeviceInfo
 
-from . import DOMAIN
+from . import DOMAIN, MODEL
 
 
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
@@ -27,6 +28,16 @@ class InteliteDetected(BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_should_poll = False
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Group this entity under the Intelite Bluetooth controller device."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.hass.data[DOMAIN]["address"])},
+            name="Intelite",
+            manufacturer="Intelite",
+            model=MODEL,
+        )
 
     async def async_added_to_hass(self):
         """Subscribe to diagnostic changes."""
