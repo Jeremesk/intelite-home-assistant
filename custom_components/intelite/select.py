@@ -44,6 +44,7 @@ class InteliteMode(SelectEntity):
         self._generation = 0
         self._refresh_lock = asyncio.Lock()
         self._confirm_task = None
+        self._read_unavailable = False
 
     @property
     def current_option(self):
@@ -97,8 +98,12 @@ class InteliteMode(SelectEntity):
             # Reflect the actual read result: None means the real mode is unknown.
             # Do not present a stale value as if it were the current controller state.
             self._mode = mode
-            if mode is None:
+            if mode is None and not self._read_unavailable:
                 _LOGGER.warning("Impossible de lire le mode réel de la guirlande Intelite")
+                self._read_unavailable = True
+            elif mode is not None and self._read_unavailable:
+                _LOGGER.info("Lecture du mode réel de la guirlande Intelite rétablie")
+                self._read_unavailable = False
             self._assumed = False
             self.async_write_ha_state()
 
