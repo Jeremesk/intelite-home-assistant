@@ -42,19 +42,25 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         return True
     _async_setup_controller(hass, config[DOMAIN]["address"])
     hass.async_create_task(discovery.async_load_platform(hass, "select", DOMAIN, {}, config))
+    hass.async_create_task(discovery.async_load_platform(hass, "sensor", DOMAIN, {}, config))
+    hass.async_create_task(discovery.async_load_platform(hass, "binary_sensor", DOMAIN, {}, config))
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up a discovered controller."""
     _async_setup_controller(hass, entry.data["address"])
-    await hass.config_entries.async_forward_entry_setups(entry, ["select"])
+    await hass.config_entries.async_forward_entry_setups(
+        entry, ["select", "sensor", "binary_sensor"]
+    )
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload the controller and its callbacks."""
-    if not await hass.config_entries.async_unload_platforms(entry, ["select"]):
+    if not await hass.config_entries.async_unload_platforms(
+        entry, ["select", "sensor", "binary_sensor"]
+    ):
         return False
     data = hass.data.pop(DOMAIN)
     for unsubscribe in data["unsubscribe"]:
@@ -75,6 +81,8 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
     @callback
     def device_seen(info, change) -> None:
         nonlocal seen
+        diagnostics.update_bluetooth(info)
+        async_dispatcher_send(hass, f"{DOMAIN}_diagnostics_updated")
         if not seen:
             seen = True
             hass.bus.async_fire("intelite_available")
@@ -83,6 +91,8 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
     def device_gone(info) -> None:
         nonlocal seen
         seen = False
+        diagnostics.mark_unavailable()
+        async_dispatcher_send(hass, f"{DOMAIN}_diagnostics_updated")
 
     unsubscribe_seen = bluetooth.async_register_callback(
         hass, device_seen, {"address": address, "connectable": True},
