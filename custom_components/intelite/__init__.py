@@ -121,7 +121,16 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
                         )
                     yield client
                 finally:
-                    await client.disconnect()
+                    # A failed disconnect must not hide a successful read/write
+                    # or replace the original GATT exception.
+                    if client.is_connected:
+                        try:
+                            await client.disconnect()
+                        except Exception:
+                            _LOGGER.debug(
+                                "Déconnexion Bluetooth Intelite incomplète",
+                                exc_info=True,
+                            )
             except HomeAssistantError:
                 raise
             except Exception as err:
