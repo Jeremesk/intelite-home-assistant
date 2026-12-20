@@ -110,12 +110,15 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
                 client = await establish_connection(BleakClient, device, info.name)
                 try:
                     model_char = client.services.get_characteristic(MODEL_UUID)
-                    if model_char is not None:
-                        model = (await client.read_gatt_char(model_char)).decode(
-                            "utf-8", errors="replace"
-                        ).strip()
-                        if model != MODEL:
-                            raise HomeAssistantError("Modèle Intelite inattendu.")
+                    if model_char is None:
+                        raise HomeAssistantError("Caractéristique modèle Intelite introuvable.")
+                    model = (await client.read_gatt_char(model_char)).decode(
+                        "utf-8", errors="replace"
+                    ).strip()
+                    if model != MODEL:
+                        raise HomeAssistantError(
+                            f"Modèle Bluetooth inattendu : {model or 'non renseigné'}."
+                        )
                     yield client
                 finally:
                     await client.disconnect()
