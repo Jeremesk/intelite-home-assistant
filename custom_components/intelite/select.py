@@ -1,5 +1,6 @@
 """Select the Intelite effect with acknowledged writes and readback."""
 import asyncio
+import logging
 from datetime import timedelta
 
 from homeassistant.components.select import SelectEntity
@@ -9,6 +10,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_time_interval
 
 from . import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
@@ -91,7 +94,12 @@ class InteliteMode(SelectEntity):
             mode = await self.hass.data[DOMAIN]["read_current_mode"]()
             if generation != self._generation:
                 return
-            self._mode = mode
+            if mode is not None:
+                self._mode = mode
+            else:
+                # Keep the last known mode during a temporary Bluetooth outage.
+                # Clearing assumed_state lets the next scheduled refresh retry.
+                self._LOGGER.debug("Lecture du mode Intelite indisponible; état conservé")
             self._assumed = False
             self.async_write_ha_state()
 
