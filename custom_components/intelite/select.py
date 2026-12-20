@@ -6,9 +6,9 @@ from datetime import timedelta
 from homeassistant.components.select import SelectEntity
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_time_interval
-from homeassistant.helpers.device_registry import DeviceInfo
 
 from . import DOMAIN, MODEL
 
@@ -29,8 +29,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class InteliteMode(SelectEntity):
     """Show acknowledged commands, then confirm them by reading Bluetooth."""
 
-    _attr_has_entity_name = False
-    _attr_name = "Mode guirlande Intelite"
+    _attr_has_entity_name = True
+    _attr_translation_key = "mode"
     _attr_unique_id = "dk_zd_04_effect"
     _attr_options = ["Combinaison", "Vagues", "Séquentiel", "SloGo",
                      "Clignotement séquentiel", "Fondu", "Clignotement continu",
@@ -106,14 +106,12 @@ class InteliteMode(SelectEntity):
             mode = await self.hass.data[DOMAIN]["read_current_mode"]()
             if generation != self._generation:
                 return
-            # Reflect the actual read result: None means the real mode is unknown.
-            # Do not present a stale value as if it were the current controller state.
             self._mode = mode
             if mode is None and not self._read_unavailable:
-                _LOGGER.warning("Impossible de lire le mode réel de la guirlande Intelite")
+                _LOGGER.warning("Unable to read the current Intelite light mode")
                 self._read_unavailable = True
             elif mode is not None and self._read_unavailable:
-                _LOGGER.info("Lecture du mode réel de la guirlande Intelite rétablie")
+                _LOGGER.info("Intelite light mode reading has recovered")
                 self._read_unavailable = False
             self._assumed = False
             self.async_write_ha_state()
@@ -127,7 +125,7 @@ class InteliteMode(SelectEntity):
     async def async_select_option(self, option):
         """Send the requested effect."""
         if option not in self._attr_options:
-            raise HomeAssistantError("Mode Intelite inconnu.")
+            raise HomeAssistantError("Unknown Intelite mode.")
         await self.hass.services.async_call(
             DOMAIN, "set_mode", {"mode": option}, blocking=True
         )
