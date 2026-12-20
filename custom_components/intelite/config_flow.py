@@ -41,7 +41,15 @@ async def async_validate(hass, address):
                 if model != MODEL:
                     raise WrongModel
             finally:
-                await client.disconnect()
+                if client.is_connected:
+                    try:
+                        await client.disconnect()
+                    except Exception:
+                        # A disconnect failure must not invalidate a successful model check.
+                        _LOGGER.debug(
+                            "Déconnexion Bluetooth Intelite incomplète pendant la configuration",
+                            exc_info=True,
+                        )
     except WrongModel:
         raise
     except Exception as err:

@@ -19,7 +19,7 @@ LEGACY_SERVICES = (
 def register_legacy_services(hass, address, lock, send_mode):
     """Keep the previous service names available for automations and diagnostics."""
     async def diagnose(call: ServiceCall) -> dict:
-        """Report nearby light advertisements without sending commands."""
+        """Report Bluetooth discovery and the last successful GATT exchange."""
         await bluetooth.async_request_active_scan(hass, duration=8)
         candidates = []
         for info in bluetooth.async_discovered_service_info(hass, connectable=False):
@@ -36,8 +36,20 @@ def register_legacy_services(hass, address, lock, send_mode):
                         "service_data": {str(k): bytes(v).hex() for k, v in info.service_data.items()},
                     } if info.address.upper() == address else {}),
                 })
+        target = next(
+            (item for item in candidates if item["address"].upper() == address),
+            None,
+        )
+        diagnostics = hass.data.get(DOMAIN, {}).get("diagnostics")
+        controller = diagnostics.as_dict() if diagnostics else {}
+        controller.update({
+            "detected": target is not None,
+            "rssi": target["rssi"] if target else None,
+            "connectable": target["connectable"] if target else None,
+        })
         return {
             "connectable_scanners": bluetooth.async_scanner_count(hass, connectable=True),
+            "controller": controller,
             "candidates": candidates,
         }
 
@@ -105,7 +117,12 @@ def register_legacy_services(hass, address, lock, send_mode):
                     values["notifications"] = notifications
                     return values
                 finally:
-                    await client.disconnect()
+                    try:
+                        if client.is_connected:
+                            await client.disconnect()
+                    except Exception:
+                        # Preserve the diagnostic payload if disconnect fails.
+                        pass
             except HomeAssistantError:
                 raise
             except Exception as err:
