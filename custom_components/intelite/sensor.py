@@ -3,8 +3,8 @@ from datetime import datetime
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from . import DOMAIN, MODEL
 
@@ -23,7 +23,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class InteliteDiagnosticSensor(SensorEntity):
     """Base class that refreshes when Bluetooth diagnostics change."""
 
-    _attr_has_entity_name = False
+    _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_should_poll = False
 
@@ -56,12 +56,11 @@ class InteliteDiagnosticSensor(SensorEntity):
 class InteliteRSSI(InteliteDiagnosticSensor):
     """Expose the last Bluetooth signal strength."""
 
-    _attr_name = "Intelite signal Bluetooth"
+    _attr_translation_key = "bluetooth_signal"
     _attr_unique_id = "dk_zd_04_rssi"
     _attr_icon = "mdi:signal"
     _attr_device_class = SensorDeviceClass.SIGNAL_STRENGTH
     _attr_state_class = SensorStateClass.MEASUREMENT
-    # Use the unit string directly for compatibility across Home Assistant versions.
     _attr_native_unit_of_measurement = "dBm"
 
     @property
@@ -73,7 +72,7 @@ class InteliteRSSI(InteliteDiagnosticSensor):
 class InteliteLastCommunication(InteliteDiagnosticSensor):
     """Expose the timestamp of the last successful GATT operation."""
 
-    _attr_name = "Intelite dernière communication"
+    _attr_translation_key = "last_communication"
     _attr_unique_id = "dk_zd_04_last_communication"
     _attr_icon = "mdi:bluetooth-connect"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
