@@ -82,6 +82,8 @@ class FakeTask:
     def __init__(self, coroutine):
         self.coroutine = coroutine
         self.cancelled = False
+        # The fake scheduler does not execute background tasks.
+        self.coroutine.close()
 
     def cancel(self):
         self.cancelled = True
