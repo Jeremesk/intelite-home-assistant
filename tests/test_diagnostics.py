@@ -10,6 +10,29 @@ spec.loader.exec_module(diagnostics_module)
 
 
 class InteliteDiagnosticsTests(unittest.TestCase):
+    def test_bluetooth_advertisement_updates_detection_and_rssi(self):
+        from types import SimpleNamespace
+        diagnostics = diagnostics_module.InteliteDiagnostics()
+
+        diagnostics.update_bluetooth(SimpleNamespace(rssi=-76, connectable=True))
+
+        snapshot = diagnostics.as_dict()
+        self.assertTrue(snapshot["detected"])
+        self.assertTrue(snapshot["connectable"])
+        self.assertEqual(snapshot["rssi"], -76)
+
+    def test_unavailable_clears_live_bluetooth_state(self):
+        from types import SimpleNamespace
+        diagnostics = diagnostics_module.InteliteDiagnostics()
+        diagnostics.update_bluetooth(SimpleNamespace(rssi=-76, connectable=True))
+
+        diagnostics.mark_unavailable()
+
+        snapshot = diagnostics.as_dict()
+        self.assertFalse(snapshot["detected"])
+        self.assertFalse(snapshot["connectable"])
+        self.assertIsNone(snapshot["rssi"])
+
     def test_success_records_timestamp_and_operation(self):
         diagnostics = diagnostics_module.InteliteDiagnostics()
 

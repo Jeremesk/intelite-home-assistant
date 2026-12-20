@@ -10,6 +10,21 @@ class InteliteDiagnostics:
         self.last_operation = None
         self.last_error = None
         self.last_error_time = None
+        self.detected = False
+        self.rssi = None
+        self.connectable = False
+
+    def update_bluetooth(self, info):
+        """Record the latest Bluetooth advertisement for this controller."""
+        self.detected = True
+        self.rssi = getattr(info, "rssi", None)
+        self.connectable = bool(getattr(info, "connectable", False))
+
+    def mark_unavailable(self):
+        """Mark the controller as no longer detected."""
+        self.detected = False
+        self.connectable = False
+        self.rssi = None
 
     @staticmethod
     def _now():
@@ -35,4 +50,7 @@ class InteliteDiagnostics:
             "last_operation": self.last_operation,
             "last_error": self.last_error,
             "last_error_time": self.last_error_time,
+            "detected": self.detected,
+            "rssi": self.rssi,
+            "connectable": self.connectable,
         }
