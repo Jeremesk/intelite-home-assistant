@@ -26,6 +26,9 @@ def _install_home_assistant_stubs():
             "homeassistant.helpers.dispatcher"
         ),
         "homeassistant.helpers.event": types.ModuleType("homeassistant.helpers.event"),
+        "homeassistant.helpers.device_registry": types.ModuleType(
+            "homeassistant.helpers.device_registry"
+        ),
         "custom_components": types.ModuleType("custom_components"),
         "custom_components.intelite": types.ModuleType("custom_components.intelite"),
     }
@@ -35,6 +38,7 @@ def _install_home_assistant_stubs():
     modules["custom_components"].__path__ = []
     modules["custom_components.intelite"].__path__ = []
     modules["custom_components.intelite"].DOMAIN = "intelite"
+    modules["custom_components.intelite"].MODEL = "DK-ZD-04(High)"
 
     class SelectEntity:
         async def async_added_to_hass(self):
@@ -49,12 +53,16 @@ def _install_home_assistant_stubs():
         def async_on_remove(self, callback):
             pass
 
+    class DeviceInfo(dict):
+        pass
+
     class HomeAssistantError(Exception):
         pass
 
     modules["homeassistant.components.select"].SelectEntity = SelectEntity
     modules["homeassistant.core"].callback = lambda func: func
     modules["homeassistant.exceptions"].HomeAssistantError = HomeAssistantError
+    modules["homeassistant.helpers.device_registry"].DeviceInfo = DeviceInfo
     modules["homeassistant.helpers.dispatcher"].async_dispatcher_connect = (
         lambda *args, **kwargs: (lambda: None)
     )
@@ -82,7 +90,6 @@ class FakeTask:
     def __init__(self, coroutine):
         self.coroutine = coroutine
         self.cancelled = False
-        # The fake scheduler does not execute background tasks.
         self.coroutine.close()
 
     def cancel(self):
@@ -97,7 +104,8 @@ class FakeServices:
 
 class FakeHass:
     def __init__(self, reader):
-        self.data = {"intelite": {"read_current_mode": reader}}
+        self.data = {"intelite": {"address": "44:A6:E5:16:9A:08",
+                                  "read_current_mode": reader}}
         self.services = FakeServices()
         self.tasks = []
 
@@ -116,11 +124,17 @@ class InteliteModeTests(unittest.IsolatedAsyncioTestCase):
         entity.write_count = 0
         return entity, reader
 
+    def test_device_info_identifies_controller(self):
+        entity, _ = self.make_entity()
+        info = entity.device_info
+        self.assertEqual(info["name"], "Intelite")
+        self.assertEqual(info["manufacturer"], "Intelite")
+        self.assertEqual(info["model"], "DK-ZD-04(High)")
+        self.assertEqual(info["identifiers"], {("intelite", "44:A6:E5:16:9A:08")})
+
     def test_selection_is_published_immediately_as_assumed(self):
         entity, _ = self.make_entity()
-
         entity._mode_accepted("Fondu")
-
         self.assertEqual(entity.current_option, "Fondu")
         self.assertTrue(entity.assumed_state)
         self.assertEqual(entity.write_count, 1)
@@ -129,9 +143,7 @@ class InteliteModeTests(unittest.IsolatedAsyncioTestCase):
     async def test_periodic_refresh_does_not_overwrite_pending_selection(self):
         entity, reader = self.make_entity()
         entity._mode_accepted("Fondu")
-
         await entity._async_refresh()
-
         reader.assert_not_awaited()
         self.assertEqual(entity.current_option, "Fondu")
         self.assertTrue(entity.assumed_state)
@@ -140,7 +152,6 @@ class InteliteModeTests(unittest.IsolatedAsyncioTestCase):
         entity, reader = self.make_entity()
         entity._mode_accepted("Fondu")
         await entity._async_refresh(confirm=True)
-
         reader.assert_awaited_once_with()
         self.assertEqual(entity.current_option, "Vagues")
         self.assertFalse(entity.assumed_state)
@@ -149,12 +160,8 @@ class InteliteModeTests(unittest.IsolatedAsyncioTestCase):
         entity, _ = self.make_entity()
         entity._mode = "Fondu"
         entity._assumed = True
-        entity.hass.data["intelite"]["read_current_mode"] = AsyncMock(
-            return_value=None
-        )
-
+        entity.hass.data["intelite"]["read_current_mode"] = AsyncMock(return_value=None)
         await entity._async_refresh(confirm=True)
-
         self.assertIsNone(entity.current_option)
         self.assertFalse(entity.assumed_state)
         self.assertTrue(entity._read_unavailable)
@@ -174,7 +181,6 @@ class InteliteModeTests(unittest.IsolatedAsyncioTestCase):
         entity._mode_accepted("Fondu")
         release.set()
         await refresh
-
         self.assertEqual(entity.current_option, "Fondu")
         self.assertTrue(entity.assumed_state)
 
@@ -182,10 +188,8 @@ class InteliteModeTests(unittest.IsolatedAsyncioTestCase):
         entity, _ = self.make_entity()
         refresh = AsyncMock()
         entity._async_refresh = refresh
-
         with patch.object(select_module.asyncio, "sleep", new=AsyncMock()):
             await entity._confirm_after_delay(0)
-
         refresh.assert_awaited_once_with(confirm=True)
 
     async def test_old_confirmation_does_not_refresh_after_new_selection(self):
@@ -193,19 +197,15 @@ class InteliteModeTests(unittest.IsolatedAsyncioTestCase):
         refresh = AsyncMock()
         entity._async_refresh = refresh
         entity._generation = 2
-
         with patch.object(select_module.asyncio, "sleep", new=AsyncMock()):
             await entity._confirm_after_delay(1)
-
         refresh.assert_not_awaited()
 
     async def test_removal_cancels_pending_confirmation(self):
         entity, _ = self.make_entity()
         entity._mode_accepted("Fondu")
         task = entity._confirm_task
-
         await entity.async_will_remove_from_hass()
-
         self.assertTrue(task.cancelled)
 
 
