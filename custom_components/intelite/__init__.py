@@ -14,6 +14,7 @@ from homeassistant.helpers import config_validation as cv, discovery
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
+from .diagnostics import InteliteDiagnostics
 from .protocol import MODES, decode_mode, encode_mode
 
 DOMAIN = "intelite"
@@ -69,6 +70,7 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
     """Register the controller and its services."""
     lock = asyncio.Lock()
     seen = False
+    diagnostics = InteliteDiagnostics()
 
     @callback
     def device_seen(info, change) -> None:
@@ -137,18 +139,25 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
                 raise HomeAssistantError(f"Connexion Intelite impossible : {err}") from err
 
     async def send_mode(mode: str) -> None:
-        async with connect(wait=True) as client:
-            await client.write_gatt_char(CONTROL_UUID, encode_mode(mode), response=True)
-            async_dispatcher_send(hass, f"{DOMAIN}_mode_updated", mode)
+        try:
+            async with connect(wait=True) as client:
+                await client.write_gatt_char(CONTROL_UUID, encode_mode(mode), response=True)
+        except HomeAssistantError as err:
+            diagnostics.record_error("write", err)
+            raise
+        diagnostics.record_success("write")
+        async_dispatcher_send(hass, f"{DOMAIN}_mode_updated", mode)
 
     async def read_current_mode() -> str | None:
         try:
             async with connect() as client:
                 value = await client.read_gatt_char(CONTROL_UUID)
-                return decode_mode(bytes(value))
         except HomeAssistantError as err:
+            diagnostics.record_error("read", err)
             _LOGGER.debug("Lecture du mode Intelite impossible : %s", err)
             return None
+        diagnostics.record_success("read")
+        return decode_mode(bytes(value))
 
     async def set_mode(call: ServiceCall) -> None:
         await send_mode(call.data["mode"])
@@ -159,8 +168,11 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
     async def get_mode(call: ServiceCall) -> dict:
         return {"mode": await read_current_mode()}
 
-    hass.data[DOMAIN] = {"read_current_mode": read_current_mode,
-                         "unsubscribe": [unsubscribe_seen, unsubscribe_gone]}
+    hass.data[DOMAIN] = {
+        "read_current_mode": read_current_mode,
+        "diagnostics": diagnostics,
+        "unsubscribe": [unsubscribe_seen, unsubscribe_gone],
+    }
     hass.services.async_register(
         DOMAIN, "set_mode", set_mode, schema=vol.Schema({vol.Required("mode"): vol.In(MODES)})
     )
