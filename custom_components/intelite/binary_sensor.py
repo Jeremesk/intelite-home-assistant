@@ -1,8 +1,8 @@
 """Diagnostic binary sensor for the Intelite Bluetooth controller."""
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.const import EntityCategory
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from . import DOMAIN, MODEL
 
@@ -21,8 +21,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class InteliteDetected(BinarySensorEntity):
     """Report whether the Intelite controller is currently detected."""
 
-    _attr_has_entity_name = False
-    _attr_name = "Intelite contrôleur détecté"
+    _attr_has_entity_name = True
+    _attr_translation_key = "controller_detected"
     _attr_unique_id = "dk_zd_04_detected"
     _attr_icon = "mdi:bluetooth"
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
