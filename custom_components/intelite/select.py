@@ -8,8 +8,9 @@ from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.device_registry import DeviceInfo
 
-from . import DOMAIN
+from . import DOMAIN, MODEL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,6 +46,16 @@ class InteliteMode(SelectEntity):
         self._refresh_lock = asyncio.Lock()
         self._confirm_task = None
         self._read_unavailable = False
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Group this entity under the Intelite Bluetooth controller device."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.hass.data[DOMAIN]["address"])},
+            name="Intelite",
+            manufacturer="Intelite",
+            model=MODEL,
+        )
 
     @property
     def current_option(self):
