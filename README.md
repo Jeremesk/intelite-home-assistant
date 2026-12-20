@@ -15,7 +15,8 @@ Intégration personnalisée Bluetooth pour la guirlande Intelite **DK-ZD-04(High
 - Une lecture a aussi lieu au démarrage et toutes les 60 secondes. En cas de lecture impossible ou de trame inconnue, l’état devient inconnu.
 - Le mode affiché est déduit de la caractéristique Bluetooth. La guirlande ne fournit pas de mesure indépendante de l’effet visuel.
 - Les actions `intelite.set_mode`, `intelite.set_waves` et `intelite.get_mode` sont disponibles. L’événement `intelite_available` signale le retour du contrôleur.
-- Le service `intelite.diagnose` fournit aussi l’état de détection, le RSSI, la dernière opération GATT réussie et la dernière erreur rencontrée. Ces informations sont conservées en mémoire jusqu’au redémarrage ou au rechargement de l’intégration.
+- Trois entités de diagnostic rendent les informations essentielles visibles : `binary_sensor.intelite_controleur_detecte`, `sensor.intelite_signal_bluetooth` (dBm) et `sensor.intelite_derniere_communication` (horodatage).
+- Le service `intelite.diagnose` conserve les informations détaillées, dont la dernière opération GATT réussie et la dernière erreur. Ces informations sont conservées en mémoire jusqu’au redémarrage ou au rechargement de l’intégration.
 
 ## Installation et découverte automatique
 
@@ -23,7 +24,7 @@ Intégration personnalisée Bluetooth pour la guirlande Intelite **DK-ZD-04(High
 2. Copier le dossier `custom_components/intelite` dans le dossier `custom_components` de Home Assistant.
 3. Redémarrer Home Assistant et alimenter la guirlande. Fermer Intelite sur le téléphone si elle occupe la connexion.
 4. Dans **Paramètres → Appareils et services**, ouvrir la découverte **Intelite**, cliquer sur **Configurer** et confirmer. On peut aussi utiliser **Ajouter une intégration → Intelite** pour choisir un contrôleur détecté.
-5. Rechercher **Mode guirlande Intelite** dans les entités et l’ajouter au tableau de bord.
+5. Rechercher **Mode guirlande Intelite** dans les entités et l’ajouter au tableau de bord. Les trois entités de diagnostic sont disponibles dans la même intégration.
 
 L’intégration recherche le service Bluetooth annoncé `00001000-0000-1000-8000-00805f9b34fb` et vérifie le modèle `DK-ZD-04(High)` par une connexion Bluetooth. L’adresse est enregistrée lors de la configuration. Cette version gère un contrôleur par instance. La découverte dépend de la portée et des annonces du contrôleur.
 
