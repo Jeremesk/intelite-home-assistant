@@ -94,12 +94,11 @@ class InteliteMode(SelectEntity):
             mode = await self.hass.data[DOMAIN]["read_current_mode"]()
             if generation != self._generation:
                 return
-            if mode is not None:
-                self._mode = mode
-            else:
-                # Keep the last known mode during a temporary Bluetooth outage.
-                # Clearing assumed_state lets the next scheduled refresh retry.
-                self._LOGGER.debug("Lecture du mode Intelite indisponible; état conservé")
+            # Reflect the actual read result: None means the real mode is unknown.
+            # Do not present a stale value as if it were the current controller state.
+            self._mode = mode
+            if mode is None:
+                _LOGGER.warning("Impossible de lire le mode réel de la guirlande Intelite")
             self._assumed = False
             self.async_write_ha_state()
 
