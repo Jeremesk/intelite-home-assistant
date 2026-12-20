@@ -3,7 +3,7 @@
   "config": {
     "step": {
       "bluetooth_confirm": {
-        "title": "Discovered Intelite",
+        "title": "Discovered Intelite controller",
         "description": "Add the Intelite controller at {address}?"
       },
       "user": {
@@ -24,6 +24,26 @@
       "cannot_connect": "Bluetooth connection failed.",
       "wrong_model": "Unsupported controller model.",
       "no_devices_found": "No Intelite controller found."
+    }
+  },
+  "entity": {
+    "select": {
+      "mode": {
+        "name": "Mode"
+      }
+    },
+    "sensor": {
+      "bluetooth_signal": {
+        "name": "Bluetooth signal"
+      },
+      "last_communication": {
+        "name": "Last communication"
+      }
+    },
+    "binary_sensor": {
+      "controller_detected": {
+        "name": "Controller detected"
+      }
     }
   }
 }

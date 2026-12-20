@@ -1,80 +1,82 @@
-# Intelite pour Home Assistant
+# Intelite for Home Assistant
 
 <!-- ha-marketplace:exclude-start -->
-[![Ouvrir Intelite dans Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Jeremesk&repository=intelite-home-assistant&category=integration)
+[![Open Intelite in Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Jeremesk&repository=intelite-home-assistant&category=integration)
 
-Le bouton ouvre le dépôt dans Marketplace ou HACS. Le dépôt doit être public sur GitHub pour que ces outils puissent le télécharger.
+The button opens this repository in the Home Assistant Marketplace or HACS. The repository must be public on GitHub.
 <!-- ha-marketplace:exclude-end -->
 
-Intégration personnalisée Bluetooth pour la guirlande Intelite **DK-ZD-04(High)**. Elle permet de sélectionner huit effets depuis Home Assistant et de relire le mode indiqué par le contrôleur.
+Custom Bluetooth integration for the Intelite **DK-ZD-04(High)** light string controller. It provides an effect selector, reads back the mode reported by the controller, and exposes Bluetooth diagnostics.
 
-## Fonctionnement
+## Features
 
-- L’entité `select.intelite_mode` propose Combinaison, Vagues, Séquentiel, SloGo, Clignotement séquentiel, Fondu, Clignotement continu et Fixe couleurs auto.
-- Après un accusé de réception GATT, le sélecteur affiche immédiatement la consigne avec l’attribut `assumed_state`. Une lecture est lancée après 2 secondes. Le résultat remplace la consigne, même s’il diffère.
-- Une lecture a aussi lieu au démarrage et toutes les 60 secondes. En cas de lecture impossible ou de trame inconnue, l’état devient inconnu.
-- Le mode affiché est déduit de la caractéristique Bluetooth. La guirlande ne fournit pas de mesure indépendante de l’effet visuel.
-- Les actions `intelite.set_mode`, `intelite.set_waves` et `intelite.get_mode` sont disponibles. L’événement `intelite_available` signale le retour du contrôleur.
-- Trois entités de diagnostic rendent les informations essentielles visibles : `binary_sensor.intelite_controleur_detecte`, `sensor.intelite_signal_bluetooth` (dBm) et `sensor.intelite_derniere_communication` (horodatage).
-- Le service `intelite.diagnose` conserve les informations détaillées, dont la dernière opération GATT réussie et la dernière erreur. Ces informations sont conservées en mémoire jusqu’au redémarrage ou au rechargement de l’intégration.
+- The `select.intelite_mode` entity provides eight effects: Combination, Waves, Sequential, SloGo, Sequential flashing, Fade, Continuous flashing, and Automatic solid colors.
+- After a successful GATT write, the selector immediately displays the acknowledged command with the `assumed_state` attribute. A readback is performed after 2 seconds; the controller's reported value replaces the command, even when it differs.
+- The current mode is also read at startup and every 60 seconds. If the read fails or the received frame is unknown, the state becomes unknown.
+- The displayed mode is decoded from the Bluetooth characteristic. The controller does not provide independent confirmation of the visual effect.
+- Available actions: `intelite.set_mode`, `intelite.set_waves`, and `intelite.get_mode`. The `intelite_available` event signals that the controller has returned.
+- Three diagnostic entities expose the controller state: `binary_sensor.intelite_controller_detected`, `sensor.intelite_bluetooth_signal` (dBm), and `sensor.intelite_last_communication` (timestamp).
+- The `intelite.diagnose` service provides detailed information, including the last successful GATT operation and the most recent error. Diagnostic history is kept in memory until Home Assistant restarts or the integration is reloaded.
 
-## Installation et découverte automatique
+Existing installations keep their registered entity IDs. The names shown in Home Assistant are translated according to the selected language.
 
-1. Vérifier que l’intégration Bluetooth de Home Assistant dispose d’un adaptateur ou proxy capable de se connecter à la guirlande.
-2. Copier le dossier `custom_components/intelite` dans le dossier `custom_components` de Home Assistant.
-3. Redémarrer Home Assistant et alimenter la guirlande. Fermer Intelite sur le téléphone si elle occupe la connexion.
-4. Dans **Paramètres → Appareils et services**, ouvrir la découverte **Intelite**, cliquer sur **Configurer** et confirmer. On peut aussi utiliser **Ajouter une intégration → Intelite** pour choisir un contrôleur détecté.
-5. Rechercher **Mode guirlande Intelite** dans les entités et l’ajouter au tableau de bord. Les trois entités de diagnostic sont disponibles dans la même intégration.
+## Installation and automatic discovery
 
-L’intégration recherche le service Bluetooth annoncé `00001000-0000-1000-8000-00805f9b34fb` et vérifie le modèle `DK-ZD-04(High)` par une connexion Bluetooth. L’adresse est enregistrée lors de la configuration. Cette version gère un contrôleur par instance. La découverte dépend de la portée et des annonces du contrôleur.
+1. Make sure Home Assistant Bluetooth has an adapter or proxy that can connect to the light string.
+2. Install the integration through HACS, or copy `custom_components/intelite` into your Home Assistant `custom_components` directory.
+3. Restart Home Assistant and power on the light string. Close the Intelite mobile app if it is holding the Bluetooth connection.
+4. Go to **Settings → Devices & services**, open the **Intelite** discovery notification, select **Configure**, and confirm. You can also use **Add integration → Intelite** to select a discovered controller.
+5. Add the **Effect mode** entity to your dashboard. The three diagnostic entities are available under the same integration device.
 
-### Migration et configuration YAML
+The integration looks for the advertised Bluetooth service `00001000-0000-1000-8000-00805f9b34fb` and verifies the `DK-ZD-04(High)` model over a Bluetooth connection. The controller address is saved during setup. One controller per integration instance is supported. Discovery depends on Bluetooth range and the controller's advertisements.
 
-La configuration YAML précédente reste prise en charge. Pour passer à l’interface, retirer le bloc `intelite:` de `configuration.yaml`, redémarrer Home Assistant, puis suivre les étapes ci-dessus. Conserver une sauvegarde avant la migration.
+### YAML configuration and migration
 
-Une configuration manuelle reste possible avec une adresse fictive à remplacer par celle du contrôleur Bluetooth.
+The existing YAML configuration remains supported. To migrate to the UI, remove the `intelite:` block from `configuration.yaml`, restart Home Assistant, then follow the setup steps above. Create a backup before migrating.
+
+Manual configuration is also supported:
 
 ~~~yaml
 intelite:
   address: "AA:BB:CC:DD:EE:FF"
 ~~~
 
-Pour retrouver cette adresse, ouvrir **Paramètres → Appareils et services → Bluetooth → Configurer**, puis le **Moniteur d’annonces Bluetooth**. Comparer les annonces en coupant puis en remettant l’alimentation. Ne pas publier l’adresse réelle. Voir la [documentation Bluetooth de Home Assistant](https://www.home-assistant.io/connectivity/bluetooth/).
+Replace the example address with the controller's Bluetooth address. To find it, open **Settings → Devices & services → Bluetooth → Configure**, then use the **Bluetooth Advertisement Monitor**. Compare advertisements while turning the controller off and on. Do not publish the real address. See the [Home Assistant Bluetooth documentation](https://www.home-assistant.io/connectivity/bluetooth/).
 
-## Automatisation au rallumage
+## Automation on power-up
 
-L’exemple `examples/automation.yaml` applique Vagues au rallumage d’une prise et au retour Bluetooth. Remplacer `switch.your_wemo` par l’entité de la prise. Le délai laisse le temps au contrôleur de démarrer.
+The example in `examples/automation.yaml` applies Waves when a smart plug turns on and when Bluetooth becomes available again. Replace `switch.your_wemo` with your plug entity. The delay gives the controller time to start.
 
-## Protocole observé
+## Observed protocol
 
-Le contrôleur expose le service `00001000-0000-1000-8000-00805f9b34fb`. La caractéristique `1001` est lue et écrite avec réponse. Les trames observées font 20 octets et commencent par `54 50`.
+The controller advertises the service `00001000-0000-1000-8000-00805f9b34fb`. Characteristic `1001` is read and written with response. Observed frames are 20 bytes long and start with `54 50`.
 
-Pour les sept effets animés, les octets aux indices 2, 3 et 4 vérifient `octet[2] XOR octet[3] = F9` et `octet[2] XOR octet[4] = 55`. Le XOR des octets 2 et 5 identifie le mode dans les captures étudiées.
+For the seven animated effects, bytes at indices 2, 3, and 4 satisfy `byte[2] XOR byte[3] = F9` and `byte[2] XOR byte[4] = 55`. XOR of bytes 2 and 5 identifies the mode in the captures studied.
 
-| Code hexadécimal | Mode |
+| Hex code | Effect |
 | --- | --- |
 | 50 | SloGo |
-| 51 | Clignotement séquentiel |
-| 52 | Fondu |
-| 53 | Clignotement continu |
-| 55 | Combinaison |
-| 56 | Vagues |
-| 57 | Séquentiel |
+| 51 | Sequential flashing |
+| 52 | Fade |
+| 53 | Continuous flashing |
+| 55 | Combination |
+| 56 | Waves |
+| 57 | Sequential |
 
-Fixe couleurs auto utilise une signature distincte, vérifiée séparément dans `protocol.py`. Les indices commencent à zéro. Par exemple, Vagues a donné `6C XOR 3A = 56` depuis HA et `2A XOR 7C = 56` depuis l’iPhone. Fondu a donné `6C XOR 3E = 52` depuis l’iPhone.
+Automatic solid colors uses a distinct signature, validated separately in `protocol.py`. Indices are zero-based. For example, Waves produced `6C XOR 3A = 56` from Home Assistant and `2A XOR 7C = 56` from the iPhone. Fade produced `6C XOR 3E = 52` from the iPhone.
 
-Ces signatures sont déduites d’essais sur un contrôleur. Les couleurs peuvent modifier les autres octets. Le protocole n’est pas une spécification officielle et d’autres versions peuvent différer. Les trames d’écriture sont des captures utilisées lors des essais visuels.
+These signatures were inferred from tests on one controller. Colors may affect other bytes. This is not an official protocol specification, and other hardware versions may differ. The write frames are captures used during visual testing.
 
 ## Tests
 
-Les tests du décodeur ne nécessitent pas Home Assistant.
+The decoder tests do not require Home Assistant.
 
 ~~~sh
 python3 -m unittest discover -s tests
 ~~~
 
-Les essais sur matériel restent nécessaires pour valider le modèle et la portée Bluetooth. Fermer l’application Intelite sur le téléphone si elle occupe la connexion. Si un mode reste inconnu, vérifier l’alimentation, la portée et le modèle.
+Hardware testing is still required to validate the controller model and Bluetooth range. Close the Intelite mobile app if it is holding the connection. If the mode remains unknown, check power, Bluetooth range, and the controller model.
 
-## Confidentialité
+## Privacy
 
-La configuration locale contient l’adresse Bluetooth. Elle ne doit pas être commitée avec vos fichiers Home Assistant, sauvegardes ou secrets.
+The local configuration contains the Bluetooth address. Do not commit it to your Home Assistant configuration repository, backups, or secrets.

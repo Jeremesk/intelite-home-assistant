@@ -183,6 +183,7 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
         return {"mode": await read_current_mode()}
 
     hass.data[DOMAIN] = {
+        "address": address.upper(),
         "read_current_mode": read_current_mode,
         "diagnostics": diagnostics,
         "unsubscribe": [unsubscribe_seen, unsubscribe_gone],

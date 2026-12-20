@@ -3,8 +3,8 @@
   "config": {
     "step": {
       "bluetooth_confirm": {
-        "title": "Intelite découvert",
-        "description": "Ajouter la guirlande Intelite détectée à l’adresse {address} ?"
+        "title": "Contrôleur Intelite détecté",
+        "description": "Ajouter le contrôleur Intelite à l’adresse {address} ?"
       },
       "user": {
         "title": "Configurer Intelite",
@@ -23,7 +23,27 @@
       "already_in_progress": "La configuration est déjà en cours.",
       "cannot_connect": "Connexion Bluetooth impossible.",
       "wrong_model": "Modèle de contrôleur non pris en charge.",
-      "no_devices_found": "Aucun contrôleur Intelite détecté."
+      "no_devices_found": "Aucun contrôleur Intelite trouvé."
+    }
+  },
+  "entity": {
+    "select": {
+      "mode": {
+        "name": "Mode"
+      }
+    },
+    "sensor": {
+      "bluetooth_signal": {
+        "name": "Signal Bluetooth"
+      },
+      "last_communication": {
+        "name": "Dernière communication"
+      }
+    },
+    "binary_sensor": {
+      "controller_detected": {
+        "name": "Contrôleur détecté"
+      }
     }
   }
 }
