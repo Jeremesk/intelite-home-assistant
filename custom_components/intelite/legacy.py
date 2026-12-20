@@ -54,15 +54,18 @@ def register_legacy_services(hass, address, lock, send_mode):
             try:
                 client = await establish_connection(BleakClient, device, info.name)
                 try:
-                    model_char = client.services.get_characteristic(MODEL_UUID)
-                    if model_char is not None:
-                        model = (await client.read_gatt_char(model_char)).decode(
-                            "utf-8", errors="replace"
-                        ).strip()
-                        if model != MODEL:
-                            raise HomeAssistantError("Modèle Intelite inattendu.")
-                    elif SERVICE_UUID not in [u.lower() for u in info.service_uuids]:
+                    if SERVICE_UUID not in [u.lower() for u in info.service_uuids]:
                         raise HomeAssistantError("Service Intelite introuvable.")
+                    model_char = client.services.get_characteristic(MODEL_UUID)
+                    if model_char is None:
+                        raise HomeAssistantError("Caractéristique modèle Intelite introuvable.")
+                    model = (await client.read_gatt_char(model_char)).decode(
+                        "utf-8", errors="replace"
+                    ).strip()
+                    if model != MODEL:
+                        raise HomeAssistantError(
+                            f"Modèle Bluetooth inattendu : {model or 'non renseigné'}."
+                        )
                     value = await client.read_gatt_char(CONTROL_UUID)
                     values = {"value": bytes(value).hex()}
                     values["gatt"] = [

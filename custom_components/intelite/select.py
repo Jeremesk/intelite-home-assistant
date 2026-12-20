@@ -1,5 +1,6 @@
 """Select the Intelite effect with acknowledged writes and readback."""
 import asyncio
+import logging
 from datetime import timedelta
 
 from homeassistant.components.select import SelectEntity
@@ -9,6 +10,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_time_interval
 
 from . import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
@@ -41,6 +44,7 @@ class InteliteMode(SelectEntity):
         self._generation = 0
         self._refresh_lock = asyncio.Lock()
         self._confirm_task = None
+        self._read_unavailable = False
 
     @property
     def current_option(self):
@@ -91,7 +95,15 @@ class InteliteMode(SelectEntity):
             mode = await self.hass.data[DOMAIN]["read_current_mode"]()
             if generation != self._generation:
                 return
+            # Reflect the actual read result: None means the real mode is unknown.
+            # Do not present a stale value as if it were the current controller state.
             self._mode = mode
+            if mode is None and not self._read_unavailable:
+                _LOGGER.warning("Impossible de lire le mode réel de la guirlande Intelite")
+                self._read_unavailable = True
+            elif mode is not None and self._read_unavailable:
+                _LOGGER.info("Lecture du mode réel de la guirlande Intelite rétablie")
+                self._read_unavailable = False
             self._assumed = False
             self.async_write_ha_state()
 
