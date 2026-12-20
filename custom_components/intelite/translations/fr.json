@@ -29,7 +29,7 @@
   "entity": {
     "select": {
       "mode": {
-        "name": "Mode d’effet"
+        "name": "Mode"
       }
     },
     "sensor": {
