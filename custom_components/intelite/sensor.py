@@ -2,7 +2,7 @@
 from datetime import datetime
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import EntityCategory, UnitOfSignalStrength
+from homeassistant.const import EntityCategory
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from . import DOMAIN
@@ -50,7 +50,8 @@ class InteliteRSSI(InteliteDiagnosticSensor):
     _attr_icon = "mdi:signal"
     _attr_device_class = SensorDeviceClass.SIGNAL_STRENGTH
     _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfSignalStrength.DECIBEL_MILLIWATT
+    # Use the unit string directly for compatibility across Home Assistant versions.
+    _attr_native_unit_of_measurement = "dBm"
 
     @property
     def native_value(self):
