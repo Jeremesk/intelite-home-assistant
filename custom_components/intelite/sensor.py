@@ -4,8 +4,9 @@ from datetime import datetime
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.device_registry import DeviceInfo
 
-from . import DOMAIN
+from . import DOMAIN, MODEL
 
 
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
@@ -28,6 +29,16 @@ class InteliteDiagnosticSensor(SensorEntity):
 
     def __init__(self):
         self._diagnostics = None
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Group this entity under the Intelite Bluetooth controller device."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.hass.data[DOMAIN]["address"])},
+            name="Intelite",
+            manufacturer="Intelite",
+            model=MODEL,
+        )
 
     async def async_added_to_hass(self):
         """Subscribe to diagnostic changes."""
