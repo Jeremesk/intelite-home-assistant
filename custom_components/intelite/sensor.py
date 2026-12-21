@@ -76,6 +76,9 @@ class InteliteLastCommunication(InteliteDiagnosticSensor):
     _attr_unique_id = "dk_zd_04_last_communication"
     _attr_icon = "mdi:bluetooth-connect"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
+    # Poll the in-memory diagnostic timestamp as a fallback to dispatcher updates.
+    # This does not perform Bluetooth I/O; it only refreshes the entity state.
+    _attr_should_poll = True
 
     @property
     def native_value(self):
