@@ -50,8 +50,13 @@ class InteliteDetected(BinarySensorEntity):
             self.hass, f"{DOMAIN}_diagnostics_updated", self._handle_update
         ))
         self.async_on_remove(async_track_time_interval(
-            self.hass, self._handle_update, timedelta(seconds=30)
+            self.hass, self._async_poll, timedelta(seconds=30)
         ))
+        self.hass.async_create_task(self._async_poll())
+
+    async def _async_poll(self, _now=None):
+        """Check the controller with a real GATT read."""
+        await self.hass.data[DOMAIN]["read_current_mode"]()
 
     @property
     def is_on(self):
@@ -67,5 +72,5 @@ class InteliteDetected(BinarySensorEntity):
         return datetime.now(timezone.utc) - last_success < timedelta(minutes=2)
 
     def _handle_update(self, _now=None):
-        """Publish the latest communication state."""
-        self.async_write_ha_state()
+        """Publish the latest communication state from any callback thread."""
+        self.hass.add_job(self.async_write_ha_state)
