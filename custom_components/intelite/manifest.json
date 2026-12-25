@@ -1,7 +1,7 @@
 {
   "domain": "intelite",
   "name": "Intelite",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "documentation": "https://github.com/Jeremesk/intelite-home-assistant",
   "dependencies": [
     "bluetooth"
