@@ -49,8 +49,8 @@ class InteliteDiagnosticSensor(SensorEntity):
         ))
 
     def _handle_update(self):
-        """Publish the latest diagnostic value."""
-        self.async_write_ha_state()
+        """Publish the latest diagnostic value from any callback thread."""
+        self.hass.add_job(self.async_write_ha_state)
 
 
 class InteliteRSSI(InteliteDiagnosticSensor):
