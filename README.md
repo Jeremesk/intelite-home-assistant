@@ -16,6 +16,7 @@ Custom Bluetooth integration for the Intelite **DK-ZD-04(High)** light string co
 - The displayed mode is decoded from the Bluetooth characteristic. The controller does not provide independent confirmation of the visual effect.
 - Available actions: `intelite.set_mode`, `intelite.set_waves`, and `intelite.get_mode`. The `intelite_available` event signals that the controller has returned.
 - Three diagnostic entities expose the controller state: `binary_sensor.intelite_controller_detected` (a GATT exchange succeeded in the last two minutes; reachability is checked every 30 seconds), `sensor.intelite_bluetooth_signal` (dBm), and `sensor.intelite_last_communication` (timestamp).
+- If the command characteristic is missing after reconnecting, the integration clears the GATT cache, requests a fresh advertisement, and retries once.
 - The `intelite.diagnose` service provides detailed information, including the last successful GATT operation and the most recent error. Diagnostic history is kept in memory until Home Assistant restarts or the integration is reloaded.
 
 Existing installations keep their registered entity IDs. The names shown in Home Assistant are translated according to the selected language.
