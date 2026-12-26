@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 import logging
 
 from bleak import BleakClient
-from bleak_retry_connector import establish_connection
+from bleak_retry_connector import clear_cache, establish_connection
 import voluptuous as vol
 
 from homeassistant.components import bluetooth
@@ -102,40 +102,95 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
 
     @asynccontextmanager
     async def connect(*, wait: bool = False):
-        """Serialize GATT access and verify the target before use."""
+        """Connect to the controller, refreshing stale GATT services once."""
         async with lock:
-            info = None
-            for attempt in range(13 if wait else 1):
-                info = next((
-                    item for item in bluetooth.async_discovered_service_info(hass, connectable=True)
-                    if item.address.upper() == address
-                    and SERVICE_UUID in [u.lower() for u in item.service_uuids]
-                ), None)
-                if info is not None:
-                    break
-                if wait and attempt < 12:
-                    await asyncio.sleep(2)
-            device = bluetooth.async_ble_device_from_address(hass, address, connectable=True)
-            if info is None or device is None:
-                raise HomeAssistantError("Guirlande Intelite indisponible par Bluetooth.")
-            try:
-                client = await establish_connection(BleakClient, device, info.name)
-                try:
-                    model_char = client.services.get_characteristic(MODEL_UUID)
-                    if model_char is None:
-                        raise HomeAssistantError("Caractéristique modèle Intelite introuvable.")
-                    model = (await client.read_gatt_char(model_char)).decode(
-                        "utf-8", errors="replace"
-                    ).strip()
-                    if model != MODEL:
-                        raise HomeAssistantError(
-                            f"Modèle Bluetooth inattendu : {model or 'non renseigné'}."
+            for cache_attempt in range(2):
+                info = None
+                device = None
+                wait_for_advertisement = wait or cache_attempt > 0
+                max_checks = 13 if wait_for_advertisement else 1
+                for scan_attempt in range(max_checks):
+                    info = next((
+                        item for item in bluetooth.async_discovered_service_info(
+                            hass, connectable=True
                         )
-                    yield client
+                        if item.address.upper() == address
+                        and SERVICE_UUID in [u.lower() for u in item.service_uuids]
+                    ), None)
+                    device = bluetooth.async_ble_device_from_address(
+                        hass, address, connectable=True
+                    )
+                    if info is not None and device is not None:
+                        break
+                    if scan_attempt < max_checks - 1:
+                        await asyncio.sleep(2)
+                if info is None or device is None:
+                    raise HomeAssistantError(
+                        "Guirlande Intelite indisponible par Bluetooth."
+                    )
+
+                client = None
+                refresh_cache = False
+                try:
+                    client = await establish_connection(
+                        BleakClient,
+                        device,
+                        info.name,
+                        use_services_cache=cache_attempt == 0,
+                    )
+                    model_char = client.services.get_characteristic(MODEL_UUID)
+                    control_char = client.services.get_characteristic(CONTROL_UUID)
+                    if control_char is None:
+                        if cache_attempt == 0:
+                            _LOGGER.warning(
+                                "Caractéristique de commande Intelite absente; "
+                                "invalidation du cache GATT et nouvel essai"
+                            )
+                            if client.is_connected:
+                                try:
+                                    await client.disconnect()
+                                except Exception:
+                                    _LOGGER.debug(
+                                        "Déconnexion avant rafraîchissement GATT incomplète",
+                                        exc_info=True,
+                                    )
+                            cleared = await clear_cache(address)
+                            _LOGGER.debug(
+                                "Cache GATT Intelite invalidé : %s", cleared
+                            )
+                            refresh_cache = True
+                        else:
+                            raise HomeAssistantError(
+                                "Caractéristique de commande Intelite introuvable "
+                                "après actualisation du cache GATT."
+                            )
+                    else:
+                        if model_char is None:
+                            _LOGGER.debug(
+                                "Caractéristique modèle Intelite absente après la "
+                                "configuration; la validation de l'adresse est conservée"
+                            )
+                        else:
+                            model = (await client.read_gatt_char(model_char)).decode(
+                                "utf-8", errors="replace"
+                            ).strip()
+                            if model != MODEL:
+                                raise HomeAssistantError(
+                                    f"Modèle Bluetooth inattendu : "
+                                    f"{model or 'non renseigné'}."
+                                )
+                        yield client, control_char
+                        return
+                except HomeAssistantError:
+                    raise
+                except Exception as err:
+                    raise HomeAssistantError(
+                        f"Connexion Intelite impossible : {err}"
+                    ) from err
                 finally:
                     # A failed disconnect must not hide a successful read/write
                     # or replace the original GATT exception.
-                    if client.is_connected:
+                    if client is not None and client.is_connected:
                         try:
                             await client.disconnect()
                         except Exception:
@@ -143,15 +198,20 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
                                 "Déconnexion Bluetooth Intelite incomplète",
                                 exc_info=True,
                             )
-            except HomeAssistantError:
-                raise
-            except Exception as err:
-                raise HomeAssistantError(f"Connexion Intelite impossible : {err}") from err
+
+                if refresh_cache:
+                    await bluetooth.async_request_active_scan(hass, duration=2)
+
+            raise HomeAssistantError(
+                "Caractéristique de commande Intelite introuvable après actualisation."
+            )
 
     async def send_mode(mode: str) -> None:
         try:
-            async with connect(wait=True) as client:
-                await client.write_gatt_char(CONTROL_UUID, encode_mode(mode), response=True)
+            async with connect(wait=True) as (client, control_char):
+                await client.write_gatt_char(
+                    control_char, encode_mode(mode), response=True
+                )
         except HomeAssistantError as err:
             diagnostics.record_error("write", err)
             async_dispatcher_send(hass, f"{DOMAIN}_diagnostics_updated")
@@ -162,8 +222,8 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
 
     async def read_current_mode() -> str | None:
         try:
-            async with connect() as client:
-                value = await client.read_gatt_char(CONTROL_UUID)
+            async with connect() as (client, control_char):
+                value = await client.read_gatt_char(control_char)
         except HomeAssistantError as err:
             diagnostics.record_error("read", err)
             async_dispatcher_send(hass, f"{DOMAIN}_diagnostics_updated")
