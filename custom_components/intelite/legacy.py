@@ -7,7 +7,10 @@ from homeassistant.components import bluetooth
 from homeassistant.core import ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 
-from . import DOMAIN, MODEL, MODEL_UUID, SERVICE_UUID, CONTROL_UUID
+from . import (
+    DOMAIN, MODEL, MODEL_UUID, SERVICE_UUID, CONTROL_UUID,
+    _async_request_active_scan,
+)
 
 LEGACY_SERVICES = (
     "read_control", "diagnose", "set_sequential", "set_combination",
@@ -20,7 +23,7 @@ def register_legacy_services(hass, address, lock, send_mode):
     """Keep the previous service names available for automations and diagnostics."""
     async def diagnose(call: ServiceCall) -> dict:
         """Report Bluetooth discovery and the last successful GATT exchange."""
-        await bluetooth.async_request_active_scan(hass, duration=8)
+        await _async_request_active_scan(hass, duration=8)
         candidates = []
         for info in bluetooth.async_discovered_service_info(hass, connectable=False):
             uuids = [u.lower() for u in info.service_uuids]
