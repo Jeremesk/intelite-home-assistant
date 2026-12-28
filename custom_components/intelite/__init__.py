@@ -33,6 +33,21 @@ CONFIG_SCHEMA = vol.Schema({
 }, extra=vol.ALLOW_EXTRA)
 
 
+async def _async_request_active_scan(hass: HomeAssistant, duration: float) -> None:
+    """Request a fresh scan when supported, otherwise rely on advertisements."""
+    # Home Assistant introduced this public API in 2026.6. Older versions
+    # still receive advertisements from their configured Bluetooth scanners.
+    request_scan = getattr(bluetooth, "async_request_active_scan", None)
+    if request_scan is None:
+        return
+    try:
+        await request_scan(hass, duration=duration)
+    except Exception:
+        # An unsuccessful optional scan must not prevent the bounded retry or
+        # make diagnostics unavailable when cached advertisements exist.
+        _LOGGER.debug("Intelite active Bluetooth scan failed", exc_info=True)
+
+
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Support the existing YAML configuration."""
     if DOMAIN not in config:
@@ -200,7 +215,7 @@ def _async_setup_controller(hass: HomeAssistant, address: str) -> None:
                             )
 
                 if refresh_cache:
-                    await bluetooth.async_request_active_scan(hass, duration=2)
+                    await _async_request_active_scan(hass, duration=2)
 
             raise HomeAssistantError(
                 "Caractéristique de commande Intelite introuvable après actualisation."
